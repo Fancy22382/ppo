@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>PRINCE AKTER — CYBER TYPE</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Consolas,monospace;
+-webkit-tap-highlight-color:transparent;
+}
+
+body{
+overflow:hidden;
+background:#050510;
+color:white;
+height:100vh;
+}
+
+canvas{
+position:absolute;
+top:0;
+left:0;
+z-index:0;
+}
+
+#ui{
+position:absolute;
+inset:0;
+z-index:2;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+padding:20px;
+}
+
+#title{
+font-size:52px;
+font-weight:900;
+letter-spacing:6px;
+color:#00ffe1;
+text-shadow:
+0 0 10px #00ffe1,
+0 0 30px #00ffe1;
+margin-bottom:15px;
+text-align:center;
+}
+
+#subtitle{
+font-size:14px;
+color:#888;
+margin-bottom:40px;
+letter-spacing:4px;
+text-transform:uppercase;
+}
+
+#word{
+font-size:58px;
+font-weight:bold;
+letter-spacing:4px;
+padding:20px 40px;
+border:2px solid rgba(255,255,255,.1);
+background:rgba(255,255,255,.03);
+backdrop-filter:blur(10px);
+border-radius:20px;
+min-width:320px;
+text-align:center;
+text-shadow:0 0 20px #00ffe1;
+transition:.15s;
+}
+
+#input{
+margin-top:30px;
+width:min(700px,90vw);
+padding:22px;
+font-size:28px;
+background:rgba(255,255,255,.05);
+border:2px solid rgba(255,255,255,.1);
+outline:none;
+border-radius:20px;
+color:white;
+text-align:center;
+transition:.2s;
+}
+
+#input:focus{
+border-color:#00ffe1;
+box-shadow:0 0 25px #00ffe155;
+}
+
+#stats{
+margin-top:35px;
+display:flex;
+gap:30px;
+flex-wrap:wrap;
+justify-content:center;
+}
+
+.card{
+background:rgba(255,255,255,.04);
+padding:18px 28px;
+border-radius:18px;
+border:1px solid rgba(255,255,255,.08);
+text-align:center;
+min-width:140px;
+}
+
+.label{
+font-size:12px;
+color:#888;
+letter-spacing:2px;
+margin-bottom:8px;
+}
+
+.value{
+font-size:32px;
+font-weight:bold;
+}
+
+#combo{
+color:#ffcc00;
+text-shadow:0 0 15px #ffcc00;
+}
+
+#wpm{
+color:#00ff99;
+text-shadow:0 0 15px #00ff99;
+}
+
+#score{
+color:#ff4df8;
+text-shadow:0 0 15px #ff4df8;
+}
+
+#accuracy{
+color:#00bfff;
+text-shadow:0 0 15px #00bfff;
+}
+
+#streakBar{
+margin-top:30px;
+width:min(700px,90vw);
+height:16px;
+background:#111;
+border-radius:30px;
+overflow:hidden;
+border:1px solid rgba(255,255,255,.08);
+}
+
+#streakFill{
+height:100%;
+width:100%;
+background:linear-gradient(90deg,#00ffe1,#00ff66,#ffe600,#ff4444);
+transition:width .1s;
+}
+
+#flash{
+position:absolute;
+inset:0;
+pointer-events:none;
+opacity:0;
+background:white;
+z-index:10;
+}
+
+#mobileInfo{
+position:absolute;
+bottom:10px;
+left:50%;
+transform:translateX(-50%);
+font-size:12px;
+color:#666;
+}
+
+.correct{
+color:#00ff99;
+transform:scale(1.05);
+}
+
+.wrong{
+color:#ff4444;
+animation:shake .15s linear 2;
+}
+
+@keyframes shake{
+0%{transform:translateX(-3px)}
+50%{transform:translateX(3px)}
+100%{transform:translateX(-3px)}
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="bg"></canvas>
+
+<div id="flash"></div>
+
+<div id="ui">
+
+<div id="title">CYBER TYPE</div>
+<div id="subtitle">PRINCE AKTER EDITION</div>
+
+<div id="word">START</div>
+
+<input id="input" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="TYPE HERE...">
+
+<div id="streakBar">
+<div id="streakFill"></div>
+</div>
+
+<div id="stats">
+
+<div class="card">
+<div class="label">WPM</div>
+<div class="value" id="wpm">0</div>
+</div>
+
+<div class="card">
+<div class="label">COMBO</div>
+<div class="value" id="combo">x1</div>
+</div>
+
+<div class="card">
+<div class="label">SCORE</div>
+<div class="value" id="score">0</div>
+</div>
+
+<div class="card">
+<div class="label">ACCURACY</div>
+<div class="value" id="accuracy">100%</div>
+</div>
+
+</div>
+
+</div>
+
+<div id="mobileInfo">
+PC: keyboard • PHONE: use mobile keyboard
+</div>
+
+<script>
+
+const words = [
+"shadow","velocity","cyber","phantom","quantum","glitch","overdrive",
+"matrix","venom","hyper","terminal","velocity","titan","ghost","binary",
+"dragon","fusion","neural","stealth","protocol","system","chaos","warlock",
+"zero","eclipse","nexus","vortex","blaze","turbo","nightmare","reaper",
+"rogue","storm","crimson","infinite","fury","void","execution","pulse",
+"omega","havoc","legend","overkill","fatal","vengeance","darkness"
+];
+
+const wordEl = document.getElementById("word");
+const input = document.getElementById("input");
+
+const scoreEl = document.getElementById("score");
+const comboEl = document.getElementById("combo");
+const wpmEl = document.getElementById("wpm");
+const accuracyEl = document.getElementById("accuracy");
+
+const streakFill = document.getElementById("streakFill");
+const flash = document.getElementById("flash");
+
+let currentWord = "";
+let score = 0;
+let combo = 1;
+let typed = 0;
+let correct = 0;
+let startTime = Date.now();
+let streak = 100;
+
+function randomWord(){
+
+const level = Math.min(12,Math.floor(score/300));
+
+let filtered = words.filter(w => w.length >= 4 + level/2);
+
+return filtered[Math.floor(Math.random()*filtered.length)];
+}
+
+function nextWord(){
+
+currentWord = randomWord();
+
+if(score > 1500 && Math.random() < 0.4){
+
+currentWord += "-" + randomWord();
+}
+
+if(score > 4000 && Math.random() < 0.25){
+
+currentWord = currentWord.toUpperCase();
+}
+
+wordEl.textContent = currentWord;
+wordEl.className = "";
+}
+
+nextWord();
+
+input.focus();
+
+function pulseFlash(color){
+
+flash.style.background = color;
+flash.style.opacity = .2;
+
+setTimeout(()=>{
+flash.style.opacity = 0;
+},80);
+}
+
+function updateStats(){
+
+scoreEl.textContent = score;
+
+comboEl.textContent = "x" + combo;
+
+const minutes = (Date.now() - startTime)/60000;
+
+const wpm = Math.floor(correct/5/minutes);
+
+wpmEl.textContent = wpm;
+
+const accuracy = typed === 0
+? 100
+: Math.floor((correct/typed)*100);
+
+accuracyEl.textContent = accuracy + "%";
+
+streakFill.style.width = streak + "%";
+}
+
+input.addEventListener("input",()=>{
+
+const value = input.value;
+
+typed++;
+
+if(currentWord.startsWith(value)){
+
+wordEl.innerHTML =
+"<span style='color:#00ff99'>" +
+value +
+"</span>" +
+currentWord.slice(value.length);
+
+}
+else{
+
+wordEl.className = "wrong";
+
+combo = 1;
+
+streak -= 8;
+
+pulseFlash("red");
+
+navigator.vibrate?.(50);
+
+if(streak < 0) streak = 0;
+}
+
+if(value === currentWord){
+
+correct += currentWord.length;
+
+score += currentWord.length * 10 * combo;
+
+combo++;
+
+streak += 10;
+
+if(streak > 100) streak = 100;
+
+wordEl.className = "correct";
+
+pulseFlash("cyan");
+
+createExplosion();
+
+setTimeout(()=>{
+nextWord();
+},80);
+
+input.value = "";
+}
+
+updateStats();
+});
+
+function createExplosion(){
+
+for(let i=0;i<25;i++){
+
+particles.push({
+x:innerWidth/2,
+y:innerHeight/2,
+vx:(Math.random()-.5)*12,
+vy:(Math.random()-.5)*12,
+life:1,
+size:2+Math.random()*4
+});
+}
+}
+
+const canvas = document.getElementById("bg");
+const ctx = canvas.getContext("2d");
+
+function resize(){
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+}
+resize();
+
+window.addEventListener("resize",resize);
+
+const stars = [];
+
+for(let i=0;i<200;i++){
+
+stars.push({
+x:Math.random()*innerWidth,
+y:Math.random()*innerHeight,
+s:Math.random()*2
+});
+}
+
+const particles = [];
+
+function drawBG(){
+
+ctx.fillStyle = "rgba(5,5,16,.3)";
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+stars.forEach(star=>{
+
+star.y += star.s * .3;
+
+if(star.y > innerHeight){
+star.y = 0;
+star.x = Math.random()*innerWidth;
+}
+
+ctx.fillStyle = "white";
+ctx.fillRect(star.x,star.y,star.s,star.s);
+});
+
+particles.forEach((p,index)=>{
+
+p.x += p.vx;
+p.y += p.vy;
+
+p.life -= .02;
+
+ctx.globalAlpha = p.life;
+
+ctx.fillStyle = "#00ffe1";
+
+ctx.beginPath();
+ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+ctx.fill();
+
+if(p.life <= 0){
+
+particles.splice(index,1);
+}
+});
+
+ctx.globalAlpha = 1;
+}
+
+function gameLoop(){
+
+requestAnimationFrame(gameLoop);
+
+drawBG();
+
+streak -= .02;
+
+if(streak <= 0){
+
+combo = 1;
+streak = 0;
+}
+
+updateStats();
+}
+
+gameLoop();
+
+setInterval(()=>{
+input.focus();
+},1000);
+
+</script>
+
+</body>
+</html>
